@@ -1,56 +1,71 @@
 import React, { useState } from "react";
 
 export default function App() {
+  // State to store input city
   const [city, setCity] = useState("");
+  // State to store fetched weather data
   const [weather, setWeather] = useState(null);
+  // State to handle loading status
   const [loading, setLoading] = useState(false);
+  // State to handle error messages
   const [error, setError] = useState("");
 
+  // Function to fetch weather when form is submitted
   async function fetchWeather(e) {
-    e.preventDefault();
-    if (!city.trim()) return;
+    e.preventDefault(); // Prevent page reload on form submit
+    if (!city.trim()) return; // Do nothing if input is empty
 
+    // Reset states before fetching
     setLoading(true);
     setError("");
     setWeather(null);
 
     try {
-      // Step 1: Get coordinates
+      // Step 1: Get latitude & longitude of the city from Geocoding API
       const geoRes = await fetch(
         `https://geocoding-api.open-meteo.com/v1/search?name=${city}`
       );
       const geoData = await geoRes.json();
+
+      // If city not found, show error
       if (!geoData.results || geoData.results.length === 0) {
         setError("City not found");
         setLoading(false);
         return;
       }
+
+      // Extract required location info
       const { latitude, longitude, name, country } = geoData.results[0];
 
-      // Step 2: Fetch weather
+      // Step 2: Fetch weather using the coordinates
       const weatherRes = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
       );
       const weatherData = await weatherRes.json();
+
+      // Save weather info along with city & country
       setWeather({ ...weatherData.current_weather, name, country });
     } catch (err) {
+      // If API fails, show error
       setError("Failed to fetch weather");
     } finally {
+      // Stop loading whether success or fail
       setLoading(false);
     }
   }
 
   return (
     <div style={styles.container}>
+      {/* App Title */}
       <h1 style={styles.title}>🌤 Weather Now</h1>
 
-      {/* Search Bar */}
+      {/* Search Form */}
       <form onSubmit={fetchWeather} style={styles.form}>
         <input
           type="text"
           placeholder="Enter city..."
           value={city}
-          onChange={(e) => setCity(e.target.value)}
+          onChange={(e) => setCity(e.target.value)} // Update input state
           style={styles.input}
         />
         <button type="submit" style={styles.button}>
@@ -58,10 +73,10 @@ export default function App() {
         </button>
       </form>
 
-      {/* Loader */}
+      {/* Loading Message */}
       {loading && <p>Loading...</p>}
 
-      {/* Error */}
+      {/* Error Message */}
       {error && <p style={{ color: "red" }}>{error}</p>}
 
       {/* Weather Card */}
@@ -79,7 +94,7 @@ export default function App() {
   );
 }
 
-// Inline styles (no Tailwind needed)
+// Inline styles for UI
 const styles = {
   container: {
     minHeight: "100vh",
@@ -126,3 +141,4 @@ const styles = {
     width: "250px",
   },
 };
+
